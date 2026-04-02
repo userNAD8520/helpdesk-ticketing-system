@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+
+{% block title %}Helpdesk Ticket Tracking System{% endblock %}
+
+{% block body %}
+<section class="hero">
+    <h1>Helpdesk Ticket Tracking System</h1>
+    <p>Manage support tickets, track status, search requests, and update priorities.</p>
+</section>
+
+<section class="dashboard-grid">
+    <div class="card stat-card">
+        <h3>Total Tickets</h3>
+        <p>{{ total_count }}</p>
+    </div>
+    <div class="card stat-card">
+        <h3>Open</h3>
+        <p>{{ open_count }}</p>
+    </div>
+    <div class="card stat-card">
+        <h3>In Progress</h3>
+        <p>{{ in_progress_count }}</p>
+    </div>
+    <div class="card stat-card">
+        <h3>Closed</h3>
+        <p>{{ closed_count }}</p>
+    </div>
+</section>
+
+<section class="grid-two">
+    <div class="card">
+        <h2>Create a Ticket</h2>
+        <form action="/" method="POST" class="form-grid">
+            <div>
+                <label for="title">Ticket Title</label>
+                <input type="text" name="title" id="title" placeholder="Printer not working" required>
+            </div>
+
+            <div>
+                <label for="requester_name">Requester Name</label>
+                <input type="text" name="requester_name" id="requester_name" placeholder="John Smith" required>
+            </div>
+
+            <div>
+                <label for="requester_email">Requester Email</label>
+                <input type="email" name="requester_email" id="requester_email" placeholder="john@email.com" required>
+            </div>
+
+            <div>
+                <label for="department">Department</label>
+                <select name="department" id="department">
+                    <option value="General">General</option>
+                    <option value="IT">IT</option>
+                    <option value="HR">HR</option>
+                    <option value="Finance">Finance</option>
+                    <option value="Operations">Operations</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="priority">Priority</label>
+                <select name="priority" id="priority">
+                    <option value="Low">Low</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="High">High</option>
+                    <option value="Urgent">Urgent</option>
+                </select>
+            </div>
+
+            <div class="full-width">
+                <label for="description">Description</label>
+                <textarea name="description" id="description" rows="5" placeholder="Describe the issue..." required></textarea>
+            </div>
+
+            <div class="full-width">
+                <input type="submit" value="Create Ticket" class="btn btn-primary">
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Search / Filter</h2>
+        <form action="/" method="GET" class="form-grid">
+            <div class="full-width">
+                <label for="search">Search</label>
+                <input type="text" name="search" id="search" value="{{ search }}" placeholder="Search title, requester, email, department...">
+            </div>
+
+            <div>
+                <label for="status">Status</label>
+                <select name="status" id="status">
+                    <option value="">All</option>
+                    <option value="Open" {% if status_filter == 'Open' %}selected{% endif %}>Open</option>
+                    <option value="In Progress" {% if status_filter == 'In Progress' %}selected{% endif %}>In Progress</option>
+                    <option value="Closed" {% if status_filter == 'Closed' %}selected{% endif %}>Closed</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="priority_filter">Priority</label>
+                <select name="priority" id="priority_filter">
+                    <option value="">All</option>
+                    <option value="Low" {% if priority_filter == 'Low' %}selected{% endif %}>Low</option>
+                    <option value="Medium" {% if priority_filter == 'Medium' %}selected{% endif %}>Medium</option>
+                    <option value="High" {% if priority_filter == 'High' %}selected{% endif %}>High</option>
+                    <option value="Urgent" {% if priority_filter == 'Urgent' %}selected{% endif %}>Urgent</option>
+                </select>
+            </div>
+
+            <div class="full-width filter-buttons">
+                <button type="submit" class="btn btn-primary">Apply Filters</button>
+                <a href="{{ url_for('index') }}" class="btn btn-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="card">
+    <h2>All Tickets</h2>
+
+    {% if tickets|length < 1 %}
+        <p class="empty-state">There are no tickets yet. Create one above.</p>
+    {% else %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Title</th>
+                        <th>Requester</th>
+                        <th>Department</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ticket in tickets %}
+                    <tr>
+                        <td>#{{ ticket.id }}</td>
+                        <td>
+                            <strong>{{ ticket.title }}</strong>
+                            <div class="ticket-description">{{ ticket.description }}</div>
+                        </td>
+                        <td>
+                            {{ ticket.requester_name }}<br>
+                            <small>{{ ticket.requester_email }}</small>
+                        </td>
+                        <td>{{ ticket.department }}</td>
+                        <td>
+                            <span class="badge priority-{{ ticket.priority|lower }}">
+                                {{ ticket.priority }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge status-{{ ticket.status|lower|replace(' ', '-') }}">
+                                {{ ticket.status }}
+                            </span>
+                        </td>
+                        <td>{{ ticket.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                        <td class="actions">
+                            <a href="/update/{{ ticket.id }}" class="action-link">Edit</a>
+                            <a href="/delete/{{ ticket.id }}" class="action-link delete-link" onclick="return confirm('Delete this ticket?');">Delete</a>
+
+                            {% if ticket.status != 'Closed' %}
+                                <a href="/close/{{ ticket.id }}" class="action-link">Close</a>
+                            {% else %}
+                                <a href="/reopen/{{ ticket.id }}" class="action-link">Reopen</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
